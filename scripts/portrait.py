@@ -12,11 +12,10 @@ def cutout(im):
     m = np.full(big.shape[:2], cv2.GC_BGD, np.uint8)
     E = lambda c, a, v: cv2.ellipse(m, (c[0]*K, c[1]*K), (a[0]*K, a[1]*K), 0, 0, 360, v, -1)
     P = lambda pts, v: cv2.fillPoly(m, [np.array(pts, np.int32)*K], v)
-    E((164, 122), (70, 74), cv2.GC_PR_BGD); E((164, 125), (59, 68), cv2.GC_PR_FGD)
-    P([(0, 353), (0, 262), (45, 212), (125, 180), (215, 165), (290, 200), (331, 250), (331, 353)], cv2.GC_PR_FGD)
-    E((165, 145), (38, 50), cv2.GC_FGD); E((165, 92), (46, 24), cv2.GC_FGD)
-    P([(40, 340), (60, 250), (130, 215), (215, 200), (275, 225), (300, 340)], cv2.GC_FGD)
-    E((181, 56), (7, 5), cv2.GC_BGD); P([(211, 158), (222, 158), (222, 170), (211, 172)], cv2.GC_BGD)   # chair showing through
+    E((270, 305), (84, 96), cv2.GC_PR_BGD); E((271, 300), (73, 84), cv2.GC_PR_FGD)
+    P([(105, 722), (125, 440), (215, 375), (330, 350), (430, 400), (500, 600), (520, 722)], cv2.GC_PR_FGD)
+    E((264, 322), (44, 54), cv2.GC_FGD); E((270, 262), (52, 30), cv2.GC_FGD)
+    P([(165, 700), (165, 450), (230, 400), (320, 390), (395, 430), (420, 700)], cv2.GC_FGD)
     cv2.grabCut(big, m, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
     fg = np.isin(m, (1, 3)).astype(np.uint8)
     disc = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
@@ -24,18 +23,18 @@ def cutout(im):
     return big, cv2.GaussianBlur(fg.astype(np.float32), (0, 0), 2)
 
 
-def dots(im, x, y, w, amount=.7, gamma=.9, lo=.06, hi=.72):
+def dots(im, x, y, w, amount=.75, gamma=1.45, lo=.03, hi=.7):
     h = round(w * H / W)
     big, fg = cutout(im)
     g = cv2.cvtColor(big, cv2.COLOR_BGR2GRAY)
-    g = cv2.bilateralFilter(g, 9, 22, 7).astype(np.float32) / 255
+    g = cv2.bilateralFilter(g, 7, 12, 5).astype(np.float32) / 255
     crop = lambda a: cv2.resize(a[y*K:(y+h)*K, x*K:(x+w)*K], (W, H), interpolation=cv2.INTER_AREA)
     g, a = crop(g), crop(fg)
     g = g + amount * (g - cv2.GaussianBlur(g, (0, 0), 2.2))
     yy, xx = np.mgrid[0:H, 0:W]
     g = np.clip((g - lo) / (hi - lo), 0, 1) ** gamma
     px, py = xx/W*w + x, yy/H*h + y
-    head = 1 / (1 + np.exp((((px-168)/62)**2 + ((py-128)/86)**2 - 1) * 9))
+    head = 1 / (1 + np.exp((((px-268)/76)**2 + ((py-292)/92)**2 - 1) * 9))
     g *= .3 + .7 * head                                                # the shirt stays quieter than the face
     edge = np.clip(np.minimum(np.minimum(xx, W-1-xx) / 14, (H-1-yy) / 40), 0, 1)
     return np.where(a > .5, g, 0) * edge
